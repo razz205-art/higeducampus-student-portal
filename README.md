@@ -134,6 +134,17 @@ npm run build              # production build
   worse trade), and a `uuid` advisory via `exceljs` (no fixed exceljs release exists yet).
   Both were evaluated and left as-is deliberately, not overlooked.
 
+## Bulk add classes (Timetable Management)
+
+Admins can add many one-time classes at once from a CSV or Excel (.xlsx) file with **Bulk add
+classes**, next to **Add a class**. The panel offers a template download, previews every row
+(new / already added / error, with the reason), and saves only valid rows. Columns: `course`
+(code or exact name), `batch` (name, blank = all batches), `date` (YYYY-MM-DD or DD/MM/YYYY),
+`start_time` (19:00 or 7:00 PM), `end_time` or `duration_minutes`, `topic`, `meeting_link`, and
+optional `recording_url`, `location`, `is_exam`. Rows match on course, batch, date and start
+time, so a re-upload never duplicates; existing classes are updated only when the admin ticks the
+box. Code: `src/lib/timetable/bulk-classes.ts`, `src/lib/actions/timetable-bulk.ts`.
+
 ## Integrations API (class schedules)
 
 `/api/integrations/classes` lets a trusted server-side caller post class dates, times, topics
