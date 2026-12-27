@@ -134,6 +134,42 @@ npm run build              # production build
   worse trade), and a `uuid` advisory via `exceljs` (no fixed exceljs release exists yet).
   Both were evaluated and left as-is deliberately, not overlooked.
 
+## Integrations API (class schedules)
+
+`/api/integrations/classes` lets a trusted server-side caller post class dates, times, topics
+and meeting links straight into the timetable, with no interactive login. Classes are stored as
+one-time `TimetableSlot` rows (the same rows the admin timetable form makes), so they show up in
+every timetable view, "Upcoming Classes" and the morning schedule notification. No schema change.
+
+- **Auth:** `Authorization: Bearer <LMS_INTEGRATION_KEY>`. The key is a Vercel environment
+  variable only; with it unset (or under 32 characters) the API answers `503` and accepts nothing.
+  Requests are rate-limited per IP and every write is recorded in `AuditLog`
+  (`INTEGRATION_CLASSES_UPSERT`, `INTEGRATION_CLASS_UPDATE`, `INTEGRATION_CLASS_DISABLE`).
+- **Times** are `HH:MM` 24-hour on the same local (IST) clock as the admin form.
+
+| Method | Call | Does |
+|---|---|---|
+| `GET` | `/api/integrations/classes` | Lists courses (id, code, name, batches) |
+| `GET` | `?courseCode=XYZ` or `?courseId=...` | Also lists that course's classes |
+| `POST` | body below | Creates or updates one-time classes; `dryRun: true` writes nothing |
+| `PATCH` | `{ "id": "...", "endTime": "20:30", ... }` | Updates one class |
+| `DELETE` | `?id=...` | Disables one class (soft; re-enable with `PATCH isActive: true`) |
+
+```json
+{
+  "course": { "code": "SCSMH" },
+  "batchId": null,
+  "classes": [
+    { "date": "2026-12-28", "startTime": "19:00", "durationMinutes": 90,
+      "topic": "Class 1 - Revision", "meetingLink": "https://zoom.us/j/..." }
+  ]
+}
+```
+
+`course` takes `id`, `code` or an exact `name`. Each class takes `endTime` or `durationMinutes`.
+A class is matched on course, batch, date and start time, so re-sending a schedule updates it
+instead of duplicating it.
+
 ## Known limitations
 
 - No file upload storage (see "Attachments" above) — everything is URL references.
